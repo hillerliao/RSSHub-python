@@ -108,6 +108,37 @@ def jiucaishuo_feed():
                     content_type='application/atom+xml; charset=utf-8')
 
 
+@bp.route('/xiaohu/x')
+@cache.cached(timeout=300, query_string=True)
+def xiaohu_x():
+    from datetime import datetime
+
+    from flask import Response, abort
+    import requests
+    from rsshub.spiders.xiaohu.x import DEFAULT_ITEMS, LANGS, ctx
+
+    lang = request.args.get('lang', 'zh')
+    if lang not in LANGS:
+        abort(400)
+    date = request.args.get('date') or None
+    if date is not None:
+        try:
+            datetime.strptime(date, '%Y-%m-%d')
+        except ValueError:
+            abort(400)
+    try:
+        context = filter_content(ctx(date=date, lang=lang,
+                                     account=request.args.get('account'),
+                                     category=request.args.get('category'),
+                                     limit=request.args.get('limit') or DEFAULT_ITEMS))
+    except LookupError:
+        abort(404)
+    except (requests.RequestException, ValueError):
+        abort(502)
+    return Response(render_template('main/atom.xml', **context),
+                    content_type='application/atom+xml; charset=utf-8')
+
+
 @bp.route('/cninfo/announcement/<string:stock_id>/<string:category>')
 @bp.route('/cninfo/announcement')
 def cninfo_announcement(stock_id='', category=''):

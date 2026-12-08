@@ -84,6 +84,17 @@ Subscribe to the public broadcast stream at [韭圈 · 投研工作台](https://
 - Uses the public HTTP API, no browser or extra dependencies required. Responses are cached for 5 minutes per query.
 - Invalid parameters return HTTP 400; upstream failures return HTTP 502 and are not cached.
 
+### Xiaohu X Digest (`/xiaohu/x`)
+
+Subscribe to the daily "𝕏 速递" digest at [xiaohu.ai/x](https://xiaohu.ai/x/): Chinese-translated X/Twitter posts, grouped by day.
+- Examples: `/xiaohu/x`, `/xiaohu/x?date=2026-12-08`, `/xiaohu/x?account=sama&limit=20`, `/xiaohu/x?lang=en`
+- `date`: `YYYY-MM-DD`, must be one of the days currently published by the site (see `/m/api/x/days`); defaults to the latest day.
+- `lang`: `zh` (default), `en` or `ja` — the language of the site's own translations.
+- `account`: X handle (e.g. `sama`), case-insensitive; `category`: the site's own tag (e.g. `模型发布`).
+- Renders retweets/quotes as blockquotes, keeps images and video links, and appends like/retweet/view counts.
+- Returns 100 entries by default (a full day is ~1100); raise with `limit` up to 1000. Responses are cached for 5 minutes per query.
+- Invalid `lang`/`date` return HTTP 400, unknown dates or accounts return HTTP 404, upstream failures return HTTP 502 and are not cached.
+
 ### Universal Filtering
 Filter any feed using URL parameters:
 - `include_title` / `include_description`: Case-insensitive keyword matching (supports `|` for OR).
