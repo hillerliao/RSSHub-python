@@ -27,7 +27,12 @@ def _abs_url(href):
 
 
 def _parse_item(block):
-    """解析单条 tw3_01_2 块,返回 item dict(或 None)。"""
+    """解析单条列表块,返回 item dict(或 None)。
+
+    新版式(2026-12 上线):块 = ul > li > div.Buss_List_Txt,
+      标题/链接 = h4 a,时间 = h5(格式不变),缩略图在同级 li 的 p a img;
+    旧版式(兜底):块 = div.tw3_01_2,时间在 b,缩略图在块内。
+    """
     a = block.select_one('h4 a[href]')
     if not a:
         return None
@@ -43,13 +48,14 @@ def _parse_item(block):
     }
 
     # 可选的缩略图,放进 description 便于阅读器展示
-    img = block.select_one('img')
+    holder = block.find_parent('li') or block
+    img = holder.select_one('p a img') or block.select_one('img')
     if img and img.get('src'):
         item['description'] = (f'<p><img src="{_abs_url(img["src"].strip())}"/></p>'
                                f'<p>{title}</p>')
 
-    # 发布时间:<b>2026-09-07 16:54</b>,北京时间东八区
-    t = block.select_one('b')
+    # 发布时间:<h5>2026-12-09 09:03</h5>(旧版为 <b>),北京时间东八区
+    t = block.select_one('h5') or block.select_one('b')
     if t:
         try:
             dt = datetime.strptime(t.get_text(strip=True), '%Y-%m-%d %H:%M')
@@ -75,7 +81,8 @@ def ctx(section=DEFAULT_SECTION):
 
     items = []
     seen = set()
-    for block in tree.select('div.tw3_01_2'):
+    # 新版式列表在 ul li 的 Buss_List_Txt 块;旧版 tw3_01_2 作兜底
+    for block in tree.select('ul li div.Buss_List_Txt') or tree.select('div.tw3_01_2'):
         item = _parse_item(block)
         if not item or item['link'] in seen:
             continue
